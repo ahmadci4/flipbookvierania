@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bayangan di Sudut Kelas — 3D Flipbook Novel</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display (Titles/Covers), Lora (Novel Prose), Inter (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <!-- StPageFlip v2.0.7 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+
+    <style>
+        /* Theme Design Tokens */
+        :root {
+            --bg-desk: #0f172a;
+            --bg-desk-accent: #1e293b;
+            --page-bg: #faf7f0;
+            --page-text: #27221f;
+            --page-muted: #726860;
+            --page-border: #e4dccd;
+            --spine-shadow: rgba(15, 23, 42, 0.16);
+            --accent: #334155;
+            --accent-gold: #c9a86c;
+            --font-scale: 1;
+        }
+
+        body.theme-sepia {
+            --bg-desk: #241e18;
+            --bg-desk-accent: #362c22;
+            --page-bg: #f1e6d2;
+            --page-text: #3b2f24;
+            --page-muted: #7d6956;
+            --page-border: #dacbb2;
+            --spine-shadow: rgba(48, 32, 16, 0.22);
+            --accent: #7c4d2b;
+        }
+
+        body.theme-dark {
+            --bg-desk: #07090e;
+            --bg-desk-accent: #111622;
+            --page-bg: #181c26;
+            --page-text: #e2e4ec;
+            --page-muted: #8b92a6;
+            --page-border: #2a3142;
+            --spine-shadow: rgba(0, 0, 0, 0.52);
+            --accent: #c9a86c;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 35%, var(--bg-desk-accent) 0%, var(--bg-desk) 100%);
+            color: #f1f5f9;
+            height: 100vh;
+            overflow: hidden;
+            transition: background 0.35s ease;
+        }
+
+        /* Centered Book Stage */
+        .book-stage {
+            perspective: 2200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        #flipbook {
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58), 0 8px 24px rgba(0, 0, 0, 0.35);
+            border-radius: 4px;
+        }
+
+        /* Pure Static Page Styling for Smooth StPageFlip Curls */
+        .page {
+            background-color: var(--page-bg);
+            color: var(--page-text);
+            overflow: hidden;
+            position: relative;
+            border: 1px solid var(--page-border);
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .page.--left {
+            border-right: 0;
+            box-shadow: inset -16px 0 26px -10px var(--spine-shadow);
+        }
+
+        .page.--right {
+            border-left: 0;
+            box-shadow: inset 16px 0 26px -10px var(--spine-shadow);
+        }
+
+        /* Subtle Paper Texture */
+        .page::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(0, 0, 0, 0.025) 1px, transparent 0);
+            background-size: 16px 16px;
+            opacity: 0.55;
+        }
+
+        .page-content {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 24px 16px 24px;
+            overflow: hidden;
+        }
+
+        @media (max-width: 640px) {
+            .page-content {
+                padding: 16px 15px 12px 15px;
+            }
+        }
+
+        /* Novel Prose Typography */
+        .prose-novel {
+            font-family: 'Lora', Georgia, serif;
+            font-size: calc(0.82rem * var(--font-scale));
+            line-height: 1.62;
+            text-align: justify;
+            hyphens: auto;
+            overflow-y: auto;
+            padding-right: 3px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .prose-novel::-webkit-scrollbar {
+            width: 3px;
+        }
+        .prose-novel::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 3px;
+        }
+
+        .prose-novel p {
+            margin-bottom: 0.65em;
+            text-indent: 1.25em;
+        }
+
+        .prose-novel p.no-indent {
+            text-indent: 0;
+        }
+
+        .prose-novel p.dropcap::first-letter {
+            font-family: 'Playfair Display', serif;
+            float: left;
+            font-size: 2.75em;
+            line-height: 0.82;
+            padding-right: 7px;
+            padding-top: 3px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .chapter-title {
+            font-family: 'Playfair Display', serif;
+            color: var(--accent);
+        }
+
+        .page-header {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.58rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--page-muted);
+            border-bottom: 1px solid var(--page-border);
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .page-footer {
+            margin-top: auto;
+            padding-top: 6px;
+            text-align: center;
+            font-family: 'Lora', serif;
+            font-size: 0.72rem;
+            color: var(--page-muted);
+            flex-shrink: 0;
+        }
+
+        /* Hard Front & Back Covers */
+        .cover-front {
+            background: linear-gradient(155deg, #1e293b 0%, #0f172a 55%, #162032 100%) !important;
+            color: #f8fafc !important;
+            border: 2px solid #475569 !important;
+        }
+
+        .cover-back {
+            background: linear-gradient(155deg, #162032 0%, #0f172a 55%, #1e293b 100%) !important;
+            color: #e2e8f0 !important;
+            border: 2px solid #475569 !important;
+        }
+
+        .cover-frame {
+            border: 1.5px solid rgba(201, 168, 108, 0.6);
+            outline: 1px solid rgba(201, 168, 108, 0.25);
+            outline-offset: -8px;
+        }
+
+        .cover-front::before,
+        .cover-back::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 14px;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .cover-front::before {
+            left: 0;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent);
+        }
+        .cover-back::before {
+            right: 0;
+            background: linear-gradient(270deg, rgba(0, 0, 0, 0.45), transparent);
+        }
+
+        /* Interactive TOC Links */
+        .toc-item {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.18s ease, transform 0.15s ease;
+        }
+
+        .toc-item:hover {
+            background-color: rgba(148, 163, 184, 0.18);
+            transform: translateX(3px);
+        }
+
+        .toc-dots {
+            flex: 1;
+            border-bottom: 1px dotted var(--page-muted);
+            opacity: 0.6;
+        }
+
+        /* Glass Toolbar & Footer */
+        .glass-bar {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .tool-btn {
+            transition: all 0.18s ease;
+        }
+        .tool-btn:hover {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+        .tool-btn.active,
+        .theme-btn.active {
+            background-color: #c9a86c;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body class="theme-classic flex flex-col">
+
+    <!-- Compact Top Toolbar -->
+    <header class="glass-bar border-b z-40 px-3 sm:px-5 py-2 flex-shrink-0">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand / Book Title -->
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400/90 shadow-sm"></span>
+                <span class="font-semibold text-sm sm:text-base tracking-wide text-slate-100 truncate max-w-[175px] sm:max-w-none" style="font-family: 'Playfair Display', serif;">
+                    Bayangan di Sudut Kelas
+                </span>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <!-- Daftar Isi Button -->
+                <button id="btnToc" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-100 border border-white/10 flex items-center gap-1.5" title="Buka Daftar Isi">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    <span class="hidden sm:inline">Daftar Isi</span>
+                </button>
+
+                <!-- Theme Switcher -->
+                <div class="flex items-center bg-black/30 rounded-lg p-0.5 border border-white/10">
+                    <button data-theme="classic" class="theme-btn active px-2 py-1 rounded-md text-[11px] font-medium" title="Kertas Klasik">Klasik</button>
+                    <button data-theme="sepia" class="theme-btn px-2 py-1 rounded-md text-[11px] font-medium text-slate-300" title="Mode Sepia">Sepia</button>
+                    <button data-theme="dark" class="theme-btn px-2 py-1 rounded-md text-[11px] font-medium text-slate-300" title="Mode Malam">Malam</button>
+                </div>
+
+                <!-- Font Size Controls -->
+                <div class="flex items-center bg-black/30 rounded-lg p-0.5 border border-white/10">
+                    <button id="btnFontDec" class="tool-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-100" title="Perkecil Huruf">A-</button>
+                    <button id="btnFontInc" class="tool-btn px-2 py-1 rounded-md text-xs font-semibold text-slate-100" title="Perbesar Huruf">A+</button>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button id="btnSound" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-100 border border-white/10 flex items-center" title="Suara Balik Kertas">
+                    <svg id="soundIconOn" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+                    <svg id="soundIconOff" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main 3D Book Stage -->
+    <main class="book-stage">
+        <div id="flipbook">
+
+            <!-- PAGE 0: HARD FRONT COVER -->
+            <div class="page cover-front" data-density="hard">
+                <div class="page-content">
+                    <div class="cover-frame flex-1 flex flex-col justify-between items-center text-center p-6 sm:p-8 rounded-sm">
+                        <div class="text-[10px] tracking-[0.28em] uppercase text-amber-300/90 mt-4">
+                            Novel Coming-of-Age
+                        </div>
+
+                        <div class="my-auto">
+                            <div class="w-12 h-[1px] bg-amber-300/60 mx-auto mb-5"></div>
+                            <h1 class="text-3xl sm:text-4xl font-bold leading-tight text-slate-50 mb-4 drop-shadow-md" style="font-family: 'Playfair Display', serif;">
+                                Bayangan di<br>Sudut Kelas
+                            </h1>
+                            <p class="text-xs sm:text-sm italic text-slate-200/90 max-w-[230px] mx-auto leading-relaxed" style="font-family: 'Lora', serif;">
+                                Catatan patah hati pertama, pelarian di rental PS, dan keberanian untuk berdamai.
+                            </p>
+                            <div class="w-12 h-[1px] bg-amber-300/60 mx-auto mt-5"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="text-[10px] tracking-[0.22em] uppercase text-amber-300/80 mb-1">Karya</div>
+                            <div class="text-base sm:text-lg font-medium tracking-wider text-slate-100" style="font-family: 'Playfair Display', serif;">
+                                Irham
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 1: INTERACTIVE DAFTAR ISI -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>Bayangan di Sudut Kelas</span>
+                        <span>Daftar Isi</span>
+                    </div>
+                    <h2 class="chapter-title text-2xl font-bold text-center mb-4 mt-1">Daftar Isi</h2>
+
+                    <div class="space-y-1.5 text-sm" style="font-family: 'Lora', serif;">
+                        <div class="toc-item" data-page="2">
+                            <span class="font-semibold shrink-0" style="color: var(--accent);">BAB 1</span>
+                            <span class="truncate">Senja di Akhir SD</span>
+                            <span class="toc-dots"></span>
+                            <span class="text-xs shrink-0" style="color: var(--page-muted);">1</span>
+                        </div>
+                        <div class="toc-item" data-page="3">
+                            <span class="font-semibold shrink-0" style="color: var(--accent);">BAB 2</span>
+                            <span class="truncate">MOS &amp; Sepatu Perempuan</span>
+                            <span class="toc-dots"></span>
+                            <span class="text-xs shrink-0" style="color: var(--page-muted);">2</span>
+                        </div>
+                        <div class="toc-item" data-page="5">
+                            <span class="font-semibold shrink-0" style="color: var(--accent);">BAB 3</span>
+                            <span class="truncate">Kelas VII.4 &amp; Patah Hati</span>
+                            <span class="toc-dots"></span>
+                            <span class="text-xs shrink-0" style="color: var(--page-muted);">4</span>
+                        </div>
+                        <div class="toc-item" data-page="7">
+                            <span class="font-semibold shrink-0" style="color: var(--accent);">BAB 4</span>
+                            <span class="truncate">Bully &amp; Transformasi</span>
+                            <span class="toc-dots"></span>
+                            <span class="text-xs shrink-0" style="color: var(--page-muted);">6</span>
+                        </div>
+                        <div class="toc-item" data-page="9">
+                            <span class="font-semibold shrink-0" style="color: var(--accent);">BAB 5</span>
+                            <span class="truncate">"Yang Semangat Doooong!"</span>
+                            <span class="toc-dots"></span>
+                            <span class="text-xs shrink-0" style="color: var(--page-muted);">8</span>
+                        </div>
+                        <div class="toc-item" data-page="12">
+                            <span class="font-semibold shrink-0" style="color: var(--accent);">BAB 6</span>
+                            <span class="truncate">Seragam Putih-Abu-Abu</span>
+                            <span class="toc-dots"></span>
+                            <span class="text-xs shrink-0" style="color: var(--page-muted);">11</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto mb-3 text-center">
+                        <div class="w-10 h-[1px] mx-auto mb-3" style="background-color: var(--page-border);"></div>
+                        <p class="text-[11px] italic leading-relaxed" style="color: var(--page-muted); font-family: 'Lora', serif;">
+                            Klik judul bab untuk langsung melompat ke halaman tersebut. Geser sudut halaman atau gunakan tombol panah keyboard untuk membalik lembar.
+                        </p>
+                    </div>
+                    <div class="page-footer">— i —</div>
+                </div>
+            </div>
+
+            <!-- PAGE 2: BAB 1 -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 1</span>
+                        <span>Senja di Akhir SD</span>
+                    </div>
+                    <div class="text-center mb-2">
+                        <div class="text-[10px] tracking-[0.2em] uppercase" style="color: var(--page-muted);">Bab Satu</div>
+                        <h3 class="chapter-title text-lg font-bold">Senja di Akhir SD</h3>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="dropcap">Masa sekolah dasar akhirnya benar-benar berakhir. Perpisahan yang sederhana itu meninggalkan rasa hampa sekaligus cemas di dalam dadaku. Bagi anak pemalu sepertiku, membayangkan masuk ke lingkungan SMP yang lebih luas dan dipenuhi orang-orang asing terasa seperti bersiap melangkah ke medan perang.</p>
+                        <p>Beruntung ada Risnayadi. Di masa transisi sebelum tahun ajaran baru dimulai, kami hampir selalu menghabiskan waktu bersama—berjalan santai menyusuri jalanan desa menuju lintasan main Tamiya sambil menertawakan hal-hal kecil yang tak penting.</p>
+                        <p>Namun, suatu sore di jalanan yang agak berdebu, sebuah pemandangan singkat berhasil mencuri seluruh perhatianku. Dari arah berlawanan, melintas seorang gadis yang dibonceng ayahnya. Rambutnya ikal, wajahnya teduh, seolah mengingatkanku pada sosok Moana. Aku tak tahu namanya saat itu, dan tak pernah menyangka bahwa beberapa minggu kemudian, semesta akan mempertemukan kami di bawah atap sekolah yang sama.</p>
+                    </div>
+                    <div class="page-footer">1</div>
+                </div>
+            </div>
+
+            <!-- PAGE 3: BAB 2 (Part 1) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 2</span>
+                        <span>MOS &amp; Sepatu Perempuan</span>
+                    </div>
+                    <div class="text-center mb-2">
+                        <div class="text-[10px] tracking-[0.2em] uppercase" style="color: var(--page-muted);">Bab Dua</div>
+                        <h3 class="chapter-title text-lg font-bold">MOS &amp; Sepatu Perempuan</h3>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="dropcap">Hari pertama Masa Orientasi Siswa (MOS) di SMP baru terasa seperti mimpi buruk yang panjang. Di bawah terik matahari lapangan, kami berbaris mengenakan atribut konyol buatan sendiri dari kardus bekas dan karung beras. Di kakiku, terpasang sepatu kebesaran yang membuat setiap langkah terasa berat dan canggung.</p>
+                        <p>Rasa malu membakar wajahku ketika kami disuruh maju ke lapangan. Beruntung ada Ali yang tak pernah kehabisan energi; saat lagu ST12 harus dinyanyikan, ia langsung mengambil alih suasana dengan penuh percaya diri, sementara aku hanya berdiri mematung sambil ikut bergumam pelan.</p>
+                        <p>Saat kembali ke kelas, udara terasa pengap bercampur bau amis Ale-ale yang diaduk dengan telur mentah. Di tengah kehebohan itu, suara serak basah seorang siswi bernama Randah mendadak mencuri perhatian dan memukau seisi ruangan.</p>
+                    </div>
+                    <div class="page-footer">2</div>
+                </div>
+            </div>
+
+            <!-- PAGE 4: BAB 2 (Part 2) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 2</span>
+                        <span>MOS &amp; Sepatu Perempuan</span>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="no-indent">Namun, kepingan memori yang paling tak bisa kuhapus dari hari pertama itu terjadi saat permainan lapangan berlangsung. Tanpa sengaja, tanganku yang dingin dan gugup bersentuhan dengan tangan seorang gadis berhijab kecoklatan. Itulah Vierania—gadis yang dulu sempat kulihat dibonceng ayahnya saat perjalanan ke lintasan Tamiya.</p>
+                        <p>Kekacauan kecil membuatku harus menanggung momen paling konyol dalam hidupku: sepatu perempuannya sempat menggantung tepat di pinggangku, sementara aku berjalan pulang dengan langkah berat dan wajah memerah.</p>
+                        <p>Bel berbunyi panjang menandakan berakhirnya hari pertama MOS. Sepanjang jalan pulang, Ali terus mengoceh tentang betapa hebatnya ia menyanyi tadi, sementara aku hanya mengangguk diam. Anehnya, di balik segala rasa malu yang luar biasa hari itu, untuk pertama kalinya aku memiliki satu alasan kecil untuk menantikan hari esok di sekolah ini.</p>
+                    </div>
+                    <div class="page-footer">3</div>
+                </div>
+            </div>
+
+            <!-- PAGE 5: BAB 3 (Part 1) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 3</span>
+                        <span>Kelas VII.4 &amp; Patah Hati</span>
+                    </div>
+                    <div class="text-center mb-2">
+                        <div class="text-[10px] tracking-[0.2em] uppercase" style="color: var(--page-muted);">Bab Tiga</div>
+                        <h3 class="chapter-title text-lg font-bold">Kelas VII.4 &amp; Patah Hati Pertama</h3>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="dropcap">Pelajaran akhirnya dimulai secara normal. Karena SMP kami masih tergolong baru dan jumlah ruang kelas belum sebanding dengan pesatnya pertambahan murid, kami yang duduk di kelas tujuh harus masuk siang di ruangan VII.4.</p>
+                        <p>Ajaibnya, ketakutan besarku sebelum masuk SMP tiba-tiba menguap. Aku berubah menjadi pribadi yang percaya diri, humoris, dan memiliki banyak teman. Sekolah tak lagi terasa menakutkan—bahkan saat hari libur tiba, aku diam-diam berharap Senin cepat datang.</p>
+                        <p>Sumber energi itu jelas: Vierania. Entah perasaanku yang terlalu tinggi hati atau memang kenyataannya begitu, ia sering tersenyum setiap kali pandangan kami bertemu. Rutinitas favoritku adalah datang lebih awal, duduk di depan kelas, dan menunggu kehadirannya sekadar untuk menyambut senyumnya hari itu.</p>
+                    </div>
+                    <div class="page-footer">4</div>
+                </div>
+            </div>
+
+            <!-- PAGE 6: BAB 3 (Part 2) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 3</span>
+                        <span>Kelas VII.4 &amp; Patah Hati</span>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="no-indent">Sayangnya, kebahagiaan itu hanya bertahan beberapa minggu. Saat guru BP memberikan arahan di kelas agar kami tidak berpacaran karena masih terlalu kecil, sebuah kasak-kusuk langsung menyebar dari bangku tengah hingga membuat seisi kelas riuh.</p>
+                        <p>Vierania dikabarkan baru saja resmi berpacaran dengan Azwar—kakak kelas VIII-1 seorang <em>drummer</em> band keren. Di tahun 2010-an, musik band sedang berada di puncak kejayaannya, dan siapa pun yang pandai bermain musik hampir pasti dipuja oleh kaum perempuan.</p>
+                        <p>Di tengah sorakan teman-teman, aku merasakan keheningan mutlak di dalam keramaian. Itulah patah hati pertamaku. Tubuhku lemas seketika. Ditambah drama Randah dan Azwar beberapa minggu kemudian yang membuat Vierania tak lagi saling tegur sapa dengannya hingga pindah bangku, aku pun kembali tenggelam di pojokan kelas—terdiam dan mencoret-coret buku tanpa makna.</p>
+                    </div>
+                    <div class="page-footer">5</div>
+                </div>
+            </div>
+
+            <!-- PAGE 7: BAB 4 (Part 1) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 4</span>
+                        <span>Bully &amp; Transformasi</span>
+                    </div>
+                    <div class="text-center mb-2">
+                        <div class="text-[10px] tracking-[0.2em] uppercase" style="color: var(--page-muted);">Bab Empat</div>
+                        <h3 class="chapter-title text-lg font-bold">Pelarian &amp; Transformasi</h3>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="dropcap">Patah hati bukan hanya membungkam suaraku, tetapi juga membuatku menjadi murid paling malas berangkat sekolah. Pelarian utamaku adalah rental PlayStation. Di depan layar televisi cembung yang agak redup, aku menghabiskan berjam-jam bermain <em>Bully</em>.</p>
+                        <p>Aku hidup sebagai Jimmy Hopkins—remaja bertampang biasa yang sering dirundung dan dikhianati, namun berani melawan hingga menjadi sosok yang tangguh dan berguna. Di dunia virtual itu aku bebas menjadi pahlawan. Namun begitu layar dimatikan, aku kembali menjadi Irham yang tak punya keberanian.</p>
+                        <p>Aku sempat memaksakan diri menyukai perempuan lain, salah satunya Herlina, serta beberapa nama yang kini luput dari ingatanku. Namun semua percobaan itu selalu gagal. Setiap kali aku mencoba membuka hati untuk orang lain, bayangan Vierania tetap bertahta di dalam kepalaku.</p>
+                    </div>
+                    <div class="page-footer">6</div>
+                </div>
+            </div>
+
+            <!-- PAGE 8: BAB 4 (Part 2) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 4</span>
+                        <span>Bully &amp; Transformasi</span>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="no-indent">Satu tahun berlalu. Saat pembagian kelas delapan dengan sistem <em>rolling</em>, takdir kembali memainkan leluconnya: aku ditempatkan lagi satu kelas bersama Vierania di ruangan pojokan yang sama—kini berganti nama menjadi VIII.3 dengan jadwal masuk pagi.</p>
+                        <p>Ada satu pagi yang tak akan pernah kulupakan. Mataku masih mengantuk bekas begadang bermain <em>game</em> semalaman. Ketika hendak membuka pintu kelas yang menghadap ke timur, seluruh isi ruangan mendadak hening terpukau.</p>
+                        <p>Vierania muncul dengan penampilan baru: hijab kecoklatan itu telah ditanggalkan, rambut ikalnya kini lurus jatuh sebahu hasil perawatan salon, dan ia mengenakan rok pendek selutut. Saat ia melintas tepat di hadapanku, angin pagi menerbangkan sedikit ujung rambutnya seperti adegan FTV. Sejak hari itu, satu sekolah sepakat bahwa Vieranialah yang paling cantik—dan aku semakin tersiksa menjadi penonton setianya.</p>
+                    </div>
+                    <div class="page-footer">7</div>
+                </div>
+            </div>
+
+            <!-- PAGE 9: BAB 5 (Part 1) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 5</span>
+                        <span>Konflik Batin &amp; Kelas 9.2</span>
+                    </div>
+                    <div class="text-center mb-2">
+                        <div class="text-[10px] tracking-[0.2em] uppercase" style="color: var(--page-muted);">Bab Lima</div>
+                        <h3 class="chapter-title text-lg font-bold">"Yang Semangat Doooong!"</h3>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="dropcap">Semakin banyak kekurangan yang kutahu tentangnya, semakin keras pula otak dan perasaanku bertengkar setiap hari. Logikaku menyuruh mundur, tetapi hatiku selalu mencari alasan untuk tetap bertahan—bahkan ketika desas-desus menyebutkan ia memiliki lebih dari satu kekasih dalam waktu bersamaan.</p>
+                        <p>Seiring waktu, ada satu nama yang cukup lama bertahan di sampingnya: Arya, anak SMA kelas dua. Hampir setiap sore saat aku duduk di tongkrongan, aku melihat Vierania melintas mengendarai motor Yamaha Fino dengan HP daun menggantung memakai tali <em>lanyard</em> di lehernya—menuju rumah sang pacar.</p>
+                        <p>Setiap kali bayangannya lewat, duniaku seolah berhenti berputar, diiringi lagu-lagu Wali, ST12, Armada, Kangen Band, atau Viera yang otomatis terputar di kepalaku. Sementara aku? Jangankan motor Satria F atau V-ixion, motor butut pun aku tak punya.</p>
+                    </div>
+                    <div class="page-footer">8</div>
+                </div>
+            </div>
+
+            <!-- PAGE 10: BAB 5 (Part 2) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 5</span>
+                        <span>Konflik Batin &amp; Kelas 9.2</span>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="no-indent">Memasuki kelas sembilan, awalnya kami dipisahkan: aku di kelas 9.2 dan Vierania di kelas 9.4. Aku sempat merasa sedikit lega meski tetap sering berpura-pura ke kantin hanya untuk melirik ke belakang kelasnya.</p>
+                        <p>Namun sekitar dua atau tiga bulan berselang, kelas 9.4 direnovasi. Seluruh siswanya dipecah ke kelas 9.1 hingga 9.3, dan kebetulan yang aneh kembali menempatkan Vierania tepat di dalam kelasku—kelas 9.2.</p>
+                        <p>Suatu hari saat aku memperhatikan Rosi yang duduk di sebelah Medi sedang menggambar, Vierania ikut berdiri tepat di sampingku. Konsentrasiku buyar total. Wajahku memerah dan kaku seperti dilem di dekat api, sampai ia menatap wajahku dari dekat hampir satu menit penuh—seolah akhirnya menyadari bahwa aku adalah pengagum beratnya sejak lama.</p>
+                    </div>
+                    <div class="page-footer">9</div>
+                </div>
+            </div>
+
+            <!-- PAGE 11: BAB 5 (Part 3) -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 5</span>
+                        <span>Konflik Batin &amp; Kelas 9.2</span>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="no-indent">Puncaknya terjadi siang itu ketika aku duduk merenung sendirian di depan pintu kelas. Tanpa kuduga, Vierania duduk tepat di sebelahku—jaraknya bahkan tak sampai satu jengkal—lalu bertanya: <em>"Kamu ini kenapa sih? Ada masalah apa di hidupmu?"</em></p>
+                        <p>Aku hanya terdiam gugup dan asal <em>ngeles</em>. Sebelum beranjak pergi, ia melontarkan satu kalimat sederhana yang mengubah segalanya: <strong>"Yang semangat doooong!"</strong></p>
+                        <p>Padahal sebelum hari itu, aku termasuk dalam sembilan siswa yang dipanggil lewat <em>speaker</em> lorong sekolah karena rekor alfa terbanyak. Namun tiga kata itu membuatku mendadak rajin berangkat sekolah menjelang kelulusan. Ajaibnya, api cemburuku padam dengan sendirinya; melihat Yorgen menjemputnya pulang pun tak lagi terasa menyakitkan. Aku akhirnya merasa utuh dan berdamai—hingga hari kelulusan tiba.</p>
+                    </div>
+                    <div class="page-footer">10</div>
+                </div>
+            </div>
+
+            <!-- PAGE 12: BAB 6 -->
+            <div class="page">
+                <div class="page-content">
+                    <div class="page-header">
+                        <span>BAB 6</span>
+                        <span>Seragam Putih-Abu-Abu</span>
+                    </div>
+                    <div class="text-center mb-2">
+                        <div class="text-[10px] tracking-[0.2em] uppercase" style="color: var(--page-muted);">Bab Enam</div>
+                        <h3 class="chapter-title text-lg font-bold">Seragam Putih-Abu-Abu</h3>
+                    </div>
+                    <div class="prose-novel">
+                        <p class="dropcap">Seragam putih-biru itu akhirnya kulipat rapi di dalam lemari, digantikan oleh setelan putih-abu-abu yang terasa jauh lebih dewasa. Untuk pertama kalinya sejak hari pertama MOS tiga tahun silam, jalan kami benar-benar berpisah. Vierania melanjutkan pendidikannya ke SMK.</p>
+                        <p>Sementara aku? Aku mendaftar ke SMA 2—sebuah sekolah yang tergolong masih sangat baru sehingga belum memiliki gedung sendiri. Akibatnya, seluruh kegiatan belajar mengajar kami harus menumpang di bangunan SMP lamaku.</p>
+                        <p>Melewati lorong yang sama, lapangan upacara yang sama, dan sudut-sudut ruangan yang pernah menjadi saksi bisu segala kebisuan serta patah hatiku dulu meninggalkan rasa nostalgia yang tenang. Seolah-olah aku sedang kembali ke lokasi syuting film lama yang seluruh pemerannya sudah pulang—hanya menyisakan aku dan kenangan yang kini telah sepenuhnya berdamai.</p>
+                    </div>
+                    <div class="page-footer">11</div>
+                </div>
+            </div>
+
+            <!-- PAGE 13: HARD BACK COVER -->
+            <div class="page cover-back" data-density="hard">
+                <div class="page-content">
+                    <div class="cover-frame flex-1 flex flex-col justify-between p-6 sm:p-8 rounded-sm text-center">
+                        <div class="text-[10px] tracking-[0.25em] uppercase text-amber-300/85 mt-4">
+                            Sinopsis
+                        </div>
+
+                        <div class="my-auto text-xs sm:text-sm leading-relaxed text-slate-200 space-y-3" style="font-family: 'Lora', serif;">
+                            <p>
+                                Tidak semua kisah cinta remaja harus berakhir dengan saling memiliki. Sebagian hadir hanya untuk mengajarkan arti patah hati pertama, keberanian untuk bangkit, dan ketenangan saat berdamai dengan masa lalu.
+                            </p>
+                            <p class="italic text-amber-200/85">
+                                Di antara lagu band era 2010-an, rental PlayStation, dan lorong kelas yang sama—inilah catatan masa remaja Irham.
+                            </p>
+                        </div>
+
+                        <div class="mb-2 pt-4 border-t border-amber-300/25">
+                            <div class="text-[10px] tracking-[0.2em] uppercase text-amber-300/75">
+                                Bayangan di Sudut Kelas &bull; Irham
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <footer class="glass-bar border-t z-40 px-4 py-2 flex-shrink-0">
+        <div class="max-w-4xl mx-auto flex items-center justify-center gap-3 sm:gap-6">
+            <button id="btnPrev" class="tool-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-100 border border-white/15 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                Sebelumnya
+            </button>
+
+            <div class="text-xs sm:text-sm text-slate-200 font-medium min-w-[115px] text-center">
+                Halaman <span id="pageCurrent">1</span> / <span id="pageTotal">14</span>
+            </div>
+
+            <button id="btnNext" class="tool-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-100 border border-white/15 flex items-center gap-1.5">
+                Berikutnya
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        let pageFlip = null;
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        // Synthesized Web Audio soft paper-rustle sound effect
+        function playFlipSound() {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const duration = 0.12;
+                const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    const env = Math.sin((i / bufferSize) * Math.PI);
+                    data[i] = (Math.random() * 2 - 1) * env * 0.24;
+                }
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 1480;
+                filter.Q.value = 0.85;
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.085, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start();
+            } catch (err) {
+                // Ignore audio playback errors if blocked by browser policy
+            }
+        }
+
+        // Initialize StPageFlip cleanly on static .page elements
+        function initFlipbook() {
+            const bookEl = document.getElementById('flipbook');
+            const isMobile = window.innerWidth < 768;
+            const stageHeight = Math.max(390, window.innerHeight - 126);
+            const targetHeight = Math.min(stageHeight, 560);
+            const targetWidth = isMobile
+                ? Math.min(window.innerWidth - 28, 360)
+                : Math.min(Math.round(targetHeight * 0.72), 410);
+
+            pageFlip = new St.PageFlip(bookEl, {
+                width: targetWidth,
+                height: targetHeight,
+                size: 'stretch',
+                minWidth: 270,
+                maxWidth: 450,
+                minHeight: 380,
+                maxHeight: 600,
+                maxShadowOpacity: 0.48,
+                showCover: true,
+                mobileScrollSupport: false,
+                usePortrait: true,
+                flippingTime: 750
+            });
+
+            pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+
+            const updateCounter = () => {
+                document.getElementById('pageCurrent').textContent = pageFlip.getCurrentPageIndex() + 1;
+                document.getElementById('pageTotal').textContent = pageFlip.getPageCount();
+            };
+
+            pageFlip.on('flip', () => {
+                playFlipSound();
+                updateCounter();
+            });
+
+            updateCounter();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initFlipbook();
+
+            // Navigation Controls
+            document.getElementById('btnPrev').addEventListener('click', () => pageFlip && pageFlip.flipPrev());
+            document.getElementById('btnNext').addEventListener('click', () => pageFlip && pageFlip.flipNext());
+            document.getElementById('btnToc').addEventListener('click', () => pageFlip && pageFlip.flip(1));
+
+            // Interactive Table of Contents
+            document.querySelectorAll('.toc-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const target = parseInt(item.getAttribute('data-page'), 10);
+                    if (!isNaN(target) && pageFlip) {
+                        pageFlip.flip(target);
+                    }
+                });
+            });
+
+            // Keyboard Arrow Navigation
+            document.addEventListener('keydown', e => {
+                if (e.key === 'ArrowLeft' && pageFlip) pageFlip.flipPrev();
+                if (e.key === 'ArrowRight' && pageFlip) pageFlip.flipNext();
+            });
+
+            // Theme Switcher
+            const themeBtns = document.querySelectorAll('.theme-btn');
+            themeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    themeBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.body.classList.remove('theme-classic', 'theme-sepia', 'theme-dark');
+                    document.body.classList.add(`theme-${btn.getAttribute('data-theme')}`);
+                });
+            });
+
+            // Font Size Scaling
+            let fontScale = 1;
+            document.getElementById('btnFontInc').addEventListener('click', () => {
+                if (fontScale < 1.24) {
+                    fontScale = +(fontScale + 0.08).toFixed(2);
+                    document.documentElement.style.setProperty('--font-scale', fontScale);
+                }
+            });
+            document.getElementById('btnFontDec').addEventListener('click', () => {
+                if (fontScale > 0.82) {
+                    fontScale = +(fontScale - 0.08).toFixed(2);
+                    document.documentElement.style.setProperty('--font-scale', fontScale);
+                }
+            });
+
+            // Sound Toggle
+            document.getElementById('btnSound').addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                document.getElementById('soundIconOn').classList.toggle('hidden', !soundEnabled);
+                document.getElementById('soundIconOff').classList.toggle('hidden', soundEnabled);
+            });
+        });
+    </script>
+</body>
+</html>
